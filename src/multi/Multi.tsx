@@ -12,9 +12,9 @@ import { IconeHistorique, IconeMelanger, IconeMenu, IconePartager, IconePlus, Ic
 import { Plateau } from '../composants/Plateau'
 import { BoutonSac, Sac } from '../composants/Sac'
 import { FeuilleVerifier } from '../composants/VerifierMot'
-import { avecLangue, mentionLangue } from '../composants/Langue'
+import { avecLangue, ChoixLangue, mentionLangue } from '../composants/Langue'
 import { lettresNonVues } from '../jeu/classique'
-import { choisirLangue, type Langue } from '../jeu/lettres'
+import { choisirLangue } from '../jeu/lettres'
 import { plateauDepuisTexte } from '../jeu/plateau'
 import { ADRESSE_WEB, URL_APK } from '../lib/adresses'
 import { demanderPermission, natif, notificationsAutorisees } from '../lib/notifications'
@@ -28,6 +28,7 @@ import {
   aMoiDeJouer,
   adversairesRecents,
   annulerInvitation,
+  changerLangue,
   autre,
   chercherJoueurs,
   cleRecherche,
@@ -39,6 +40,7 @@ import {
   ecouterPartie,
   enregistrerPseudo,
   inviter,
+  langueModifiable,
   joueursAInviter,
   jouerCoup,
   lireJoueur,
@@ -189,12 +191,12 @@ function ListeParties({ uid, pseudo, onPseudo }: { uid: string; pseudo: string; 
   // Une erreur ici (règles Firestore pas encore à jour) ne doit pas gâcher le reste de l'écran : pas d'invitations, c'est tout.
   useEffect(() => ecouterInvitations(uid, setRecues, (e) => console.warn('Invitations indisponibles', e)), [uid])
 
-  const nouvelle = async (langue: Langue = 'fr') => {
+  const nouvelle = async () => {
     setOccupe(true)
     setErreur('')
     try {
       void demanderPermission()
-      const c = await creerPartie(uid, pseudo, undefined, false, langue)
+      const c = await creerPartie(uid, pseudo)
       naviguer('partie/' + c)
     } catch (e) {
       setErreur(e instanceof Error ? e.message : String(e))
@@ -229,10 +231,6 @@ function ListeParties({ uid, pseudo, onPseudo }: { uid: string; pseudo: string; 
       <div className="actions debut">
         <button type="button" className="bouton principal large" onClick={() => void nouvelle()} disabled={occupe}>
           <IconePlus /> Nouvelle partie
-        </button>
-        {/* Dictionnaire anglais et points des lettres anglais : un bouton à part, pour garder « Nouvelle partie » d'un toucher. */}
-        <button type="button" className="bouton" onClick={() => void nouvelle('en')} disabled={occupe}>
-          En anglais
         </button>
       </div>
       {erreur && <div className="apercu erreur">{erreur}</div>}
@@ -557,7 +555,11 @@ function InviterJoueur({ p, uid }: { p: Partie; uid: string }) {
 
   return (
     <div className="carte" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <b style={{ fontSize: 20 }}>Avec qui veux-tu jouer{p.langue === 'en' ? ' en anglais' : ''} ?</b>
+      <b style={{ fontSize: 20 }}>Avec qui veux-tu jouer{p.langue === 'en' && !langueModifiable(p, uid) ? ' en anglais' : ''} ?</b>
+      {/* Français par défaut : qui n'y touche pas n'a rien de plus à faire. Changer de langue tire de nouvelles lettres. */}
+      {langueModifiable(p, uid) && (
+        <ChoixLangue langue={p.langue ?? 'fr'} onChange={(l) => void agir(() => changerLangue(p, uid, l))} desactive={occupe} />
+      )}
       {invite ? (
         <div className="apercu" role="status">
           <span>

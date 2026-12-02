@@ -13,13 +13,20 @@ export const avecLangue = (texte: string, langue: Langue | undefined): string =>
   langue && langue !== 'fr' ? `${NOM_LANGUE[langue]} · ${texte[0].toLowerCase()}${texte.slice(1)}` : texte
 
 /** Choix du dictionnaire et des jetons d'une nouvelle partie. */
-export function ChoixLangue({ langue, onChange }: { langue: Langue; onChange: (l: Langue) => void }) {
+export function ChoixLangue({ langue, onChange, desactive }: { langue: Langue; onChange: (l: Langue) => void; desactive?: boolean }) {
   return (
     <div className="champ">
       Langue (dictionnaire et points des lettres)
       <div className="segments">
         {LANGUES.map((l) => (
-          <button key={l} type="button" className={langue === l ? 'actif' : ''} aria-pressed={langue === l} onClick={() => onChange(l)}>
+          <button
+            key={l}
+            type="button"
+            className={langue === l ? 'actif' : ''}
+            aria-pressed={langue === l}
+            disabled={desactive}
+            onClick={() => langue !== l && onChange(l)}
+          >
             {NOM_LANGUE[l]}
           </button>
         ))}

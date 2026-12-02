@@ -106,7 +106,7 @@ service cloud.firestore {
         && request.resource.data.nbCoups == 0
         && request.resource.data.get('invites', []).size() <= 1
         && !invite(request.resource.data)
-        // Langue du dictionnaire et des jetons : absente en français, fixée à la création.
+        // Langue du dictionnaire et des jetons : absente en français ; le créateur peut la changer tant que personne n'a joué.
         && request.resource.data.get('langue', 'fr') in ['fr', 'en']
         && tourEnAttente(request.resource.data);
 
@@ -153,6 +153,14 @@ service cloud.firestore {
           && request.resource.data.invites.size() <= 1
           && !invite(request.resource.data)
           && tourEnAttente(request.resource.data))
+        ||
+        // Changer la langue (français ou anglais) d'une partie que personne n'a commencée : le créateur, avant son premier coup
+        // et avant l'arrivée de l'adversaire ; le sac est tiré de nouveau (son chevalet aussi, dans le même lot).
+        (resource.data.etat == 'attente'
+          && resource.data.createur == request.auth.uid
+          && resource.data.nbCoups == 0
+          && seulementChange(['langue', 'sac', 'majLe'])
+          && request.resource.data.get('langue', 'fr') in ['fr', 'en'])
         ||
         // Refuser une invitation : on se retire des invités et le créateur le voit dans « refus ».
         (resource.data.etat == 'attente'

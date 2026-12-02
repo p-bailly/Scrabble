@@ -250,5 +250,26 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('règles Firestore', () =>
       await assertFails(updateDoc(chezLui, { nbCoups: 1, tour: 'moi', langue: 'fr' }))
       await assertSucceeds(updateDoc(chezLui, { nbCoups: 1, tour: 'moi' }))
     })
+
+    it('le créateur change la langue (et retire le sac) tant que personne n’a joué ni rejoint', async () => {
+      await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'parties', 'ABCD12'), maPartie({ invites: ['autre'] })))
+      const partie = doc(moi(), 'parties', 'ABCD12')
+      const changer = (db: ReturnType<typeof moi>, langue: string, plus: Record<string, unknown> = {}) => {
+        const b = writeBatch(db)
+        b.update(doc(db, 'parties', 'ABCD12'), { langue, sac: 'ABC', ...plus })
+        b.set(doc(db, 'parties', 'ABCD12', 'chevalets', 'moi'), { lettres: 'DEFGHIJ' })
+        return b.commit()
+      }
+      await assertSucceeds(changer(moi(), 'en'))
+      await assertSucceeds(changer(moi(), 'fr'))
+      await assertFails(changer(moi(), 'de'))
+      // Rien d'autre ne change avec la langue, et personne d'autre ne la change.
+      await assertFails(changer(moi(), 'en', { tour: 'moi' }))
+      await assertFails(updateDoc(doc(autre(), 'parties', 'ABCD12'), { langue: 'en', sac: 'XYZ' }))
+      // Après le premier coup du créateur, elle est figée.
+      await assertSucceeds(updateDoc(partie, { tour: 'moi' }))
+      await assertSucceeds(premierCoup(moi()))
+      await assertFails(updateDoc(partie, { langue: 'en', sac: 'XYZ' }))
+    })
   })
 })

@@ -499,6 +499,24 @@ export async function inviter(p: Partie, invite: JoueurTrouve, parties: readonly
   prevenir(p.code)
 }
 
+/** La langue de la partie peut-elle encore changer ? Seulement pour son créateur, tant que personne n'a joué ni rejoint. */
+export const langueModifiable = (p: Partie, uid: string): boolean => p.etat === 'attente' && p.createur === uid && p.nbCoups === 0
+
+/**
+ * Change la langue d'une partie qui n'a pas commencé (choix sur l'écran d'invitation) : le sac et le chevalet du
+ * créateur sont tirés de nouveau avec les jetons de cette langue.
+ */
+export async function changerLangue(p: Partie, uid: string, langue: Langue) {
+  exigerConnexion()
+  if (!langueModifiable(p, uid) || (p.langue ?? 'fr') === langue) return
+  const { tires, sac } = piocher(tousLesJetons(langue), 7)
+  const b = writeBatch(base())
+  b.update(doc(base(), 'parties', p.code), { langue, sac: sac.join(''), majLe: serverTimestamp() })
+  b.set(doc(base(), 'parties', p.code, 'chevalets', uid), { lettres: tires.join('') })
+  // Pas de `prevenir` : il renverrait la notification d'invitation ; l'invitation reçue se met à jour en direct.
+  await b.commit()
+}
+
 /** Retire l'invitation envoyée (la partie reste, avec son code et son lien). */
 export async function annulerInvitation(p: Partie) {
   exigerConnexion()

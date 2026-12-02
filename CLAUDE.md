@@ -22,9 +22,10 @@ citent son titre : le garder en cas de renommage.
   (Appel-Jacobson sur le DAWG, jokers compris), comparé dans les tests à une force brute indépendante. Il tourne dans le Web
   Worker `src/moteur/` (≈ 59 000 coups en < 0,3 s dans le pire cas, deux jokers en milieu de partie).
 - Jetons : `?` = joker sur le chevalet ou dans le sac, **minuscule** = joker posé sur le plateau (« e » = joker joué en E).
-- Anglais : contre l'ordinateur (choix « Langue » de l'accueil, `ReglagesIA.langue`) et à deux (bouton « En anglais » à côté de
-  « Nouvelle partie », qui reste d'un toucher). Champ `langue` (absent = français) de `PartieIA` et de `parties/{code}`, fixé à la
-  création (le sac est tiré à ce moment) ; la revanche le reprend. Jetons et valeurs : `JEUX` de `lettres.ts`. **Langue active** globale
+- Anglais : contre l'ordinateur (choix « Langue » de l'accueil, `ReglagesIA.langue`) et à deux (choix « Langue » de l'écran « Avec qui
+  veux-tu jouer ? », français par défaut : « Nouvelle partie » reste d'un toucher). Champ `langue` (absent = français) de `PartieIA` et de
+  `parties/{code}`. À deux, le créateur la change tant que personne n'a joué ni rejoint (`changerLangue`, `langueModifiable` : sac et
+  chevalet tirés de nouveau ; règle Firestore dédiée), puis elle est figée ; la revanche la reprend. Jetons et valeurs : `JEUX` de `lettres.ts`. **Langue active** globale
   (`choisirLangue`) : `DISTRIBUTION`, `VALEURS`, `VALEUR_CODE`, `valeur()` la suivent ; `App` remet le français à chaque rendu, puis
   l'écran d'une partie (`EcranIA`, `PartieMulti`, `AnalysePartie`) pose la sienne en s'affichant. Le Worker reçoit la langue avec chaque
   requête (`moteur.ts`) et garde un DAWG par langue. Duplicate : français seulement (règles FISF).
@@ -109,7 +110,8 @@ citent son titre : le garder en cas de renommage.
   et `verrouille` (booléen) à `true` pour qu'il ne puisse plus en changer (supprimer le champ lève le verrou). Puis `pseudos.<uid>` dans ses
   parties (`parties`, filtres `joueurs` et `invites` array-contains l'uid), où le nom est recopié sans mise à jour. L'appli relit la fiche
   en ouvrant « Mes parties » et les Réglages (`multi.pseudo` n'en est qu'une copie). Le nom de connexion, lui, ne change pas.
-- Triche possible, acceptée : le téléphone tire les lettres, calcule le score, et le contenu du sac est lisible ; chaque coup est
+- Triche possible, acceptée : le téléphone tire les lettres, calcule le score, et le contenu du sac est lisible (changer de langue avant
+  le premier coup retire aussi les lettres du créateur) ; chaque coup est
   revérifié par le client adverse (mots, score, plateau).
 - Synchro solo (`src/lib/synchro.ts`, `moteurSynchro.ts`, `src/multi/synchro.ts`) : sous `joueurs/{uid}/solo`, en direct. Fusion par
   élément, la version la plus récente gagne (les règles refusent une écriture plus ancienne) ; une suppression est une version gardée
