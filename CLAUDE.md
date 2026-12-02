@@ -77,9 +77,10 @@ citent son titre : le garder en cas de renommage.
   libre** (Larousse/FISF, dépôt d'origine sans licence) : usage perso ; à retirer si un ayant droit le demande. Pas d'ODS9 en accès libre.
   Alternatives libres : Grammalecte (MPL 2.0), Lexique (CC BY-SA 4.0), qui contiennent des mots que l'ODS refuse et en oublient d'autres.
 - Stocké en DAWG (`public/dico/mots.dawg`, ≈ 439 Ko), mots en majuscules sans accents ni traits d'union, chargé dans le Worker.
-- Anglais : ENABLE (domaine public, 172 823 mots dont 168 551 de 2 à 15 lettres ; `dolph/dictionary`, `enable1.txt`), dans
-  `public/dico/en.dawg` (≈ 474 Ko), chargé au premier usage et mis en cache par `sw.js`. Ni QI ni ZA ni OK : pour le Collins (CSW, non libre)
-  ou le TWL, `npm run dico -- liste.txt "Nom" en`.
+- Anglais : Collins Scrabble Words 2021 (CSW21, 279 077 mots de 2 à 15 lettres, QI, ZA, OK compris), repris de
+  `scrabblewords/scrabblewords` (`words/British/CSW21.txt`, premier mot de chaque ligne, définitions écartées). **Pas une liste libre**
+  (HarperCollins) : même statut que l'ODS8, usage perso. Alternative libre : ENABLE (domaine public, sans QI ni ZA ni OK). Dans
+  `public/dico/en.dawg` (≈ 748 Ko), chargé au premier usage et mis en cache par `sw.js`.
 - Remplacer : `npm run dico -- liste.txt "Nom" [fr|en]` (`en` écrit `en.dawg`) (un mot par ligne ; majuscules, accents retirés, é → E, œ → OE ; écarte trait d'union,
   apostrophe, chiffre, < 2 ou > 15 lettres). Puis **incrémenter `VERSION` dans `public/sw.js`** (sinon les appareils gardent l'ancien
   dictionnaire en cache) ; `VERSION` aussi à changer quand l'icône ou la coque de l'app change.
