@@ -7,6 +7,7 @@ import { Changement } from '../composants/Changement'
 import { DefinitionMot } from '../composants/Definition'
 import { Chevalet, ChoixJoker, TuileVolante, useEdition } from '../composants/edition'
 import { EnteteRetour, Feuille } from '../composants/Entete'
+import { ChoixLangue, avecLangue, mentionLangue } from '../composants/Langue'
 import {
   BarreJeu,
   BarreStatut,
@@ -44,6 +45,7 @@ import {
 import { reference, type Coup } from '../jeu/coup'
 import { INDICES, NOM_INDICE, texteIndice } from '../jeu/duplicate'
 import { NIVEAUX, PROFILS, type NiveauIA } from '../jeu/ia'
+import { choisirLangue } from '../jeu/lettres'
 import { plateauDepuisTexte } from '../jeu/plateau'
 import { lireReglages } from '../lib/reglages'
 import { naviguer } from '../lib/routeur'
@@ -105,7 +107,7 @@ export const nomNiveau = (n: NiveauIA) => PROFILS[n].nom
 export function lancerPartieIA(reglages: ReglagesIA) {
   ecrireReglagesIA(reglages)
   const premier: Camp = reglages.premier === 'hasard' ? (Math.random() < 0.5 ? 'moi' : 'ia') : reglages.premier
-  const p = nouvellePartieIA(reglages.niveau, premier)
+  const p = nouvellePartieIA(reglages.niveau, premier, undefined, undefined, reglages.langue)
   enregistrerPartieIA(p)
   naviguer('solo/ia/' + encodeURIComponent(p.id))
 }
@@ -118,10 +120,15 @@ function AccueilIA() {
   const bilan = useMemo(() => bilanParNiveau(), [])
 
   useEffect(() => {
-    chargerDico()
-      .then((d) => setDico(`${d.nom} · ${d.nbMots.toLocaleString('fr-FR')} mots`))
-      .catch((e: Error) => setDico('Dictionnaire indisponible : ' + e.message))
-  }, [])
+    let actuel = true
+    setDico('')
+    chargerDico(reglages.langue)
+      .then((d) => actuel && setDico(`${d.nom} · ${d.nbMots.toLocaleString('fr-FR')} mots`))
+      .catch((e: Error) => actuel && setDico('Dictionnaire indisponible : ' + e.message))
+    return () => {
+      actuel = false
+    }
+  }, [reglages.langue])
 
   const niveaux = NIVEAUX.map((n) => ({ niveau: n, nom: PROFILS[n].nom, texte: PROFILS[n].description }))
   const choisir = (niveau: NiveauIA) => {
@@ -151,6 +158,14 @@ function AccueilIA() {
             {choixNiveau ? 'Fermer' : 'Changer'}
           </button>
         </div>
+        <ChoixLangue
+          langue={reglages.langue}
+          onChange={(langue) => {
+            const suite = { ...reglages, langue }
+            setReglages(suite)
+            ecrireReglagesIA(suite)
+          }}
+        />
         {choixNiveau && (
           <div className="liste">
             {niveaux.map(({ niveau, nom, texte }) => {
@@ -232,6 +247,8 @@ function EcranIA({
   onQuitter: () => void
 }) {
   useMasquerOnglets()
+  // Valeurs des lettres et dictionnaire de la partie (App remet le français en quittant l'écran).
+  choisirLangue(partie.langue ?? 'fr')
   const plateau = useMemo(() => plateauDepuisTexte(partie.plateau), [partie.plateau])
   const chevalet = partie.chevalets.moi
   const edition = useEdition(plateau, chevalet, undefined, 'ia.' + partie.id)
@@ -356,9 +373,9 @@ function EcranIA({
       />
       <ColonneJeu>
         <Chevalet edition={edition} />
-        {aMoi && <Apercu analyse={analyse} indice="Pose ton mot, ou vérifie-en un ici" onVerifier={(mot) => setFeuilleVerifier(mot ?? '')} />}
+        {aMoi && <Apercu analyse={analyse} indice={avecLangue('Pose ton mot, ou vérifie-en un ici', partie.langue)} onVerifier={(mot) => setFeuilleVerifier(mot ?? '')} />}
         {!partie.finie && !aMoi && !erreurIA && (
-          <SaisieVerifier indice="L’ordinateur réfléchit…" onVerifier={(mot) => setFeuilleVerifier(mot ?? '')} />
+          <SaisieVerifier indice={avecLangue('L’ordinateur réfléchit…', partie.langue)} onVerifier={(mot) => setFeuilleVerifier(mot ?? '')} />
         )}
         {!partie.finie && !aMoi && erreurIA && (
           <div className="apercu avec-loupe">
@@ -396,7 +413,7 @@ function EcranIA({
           {partie.finie ? (
             <FinDePartie
               partie={partie}
-              onRevanche={() => onRevanche(nouvellePartieIA(partie.niveau, Math.random() < 0.5 ? 'moi' : 'ia'))}
+              onRevanche={() => onRevanche(nouvellePartieIA(partie.niveau, Math.random() < 0.5 ? 'moi' : 'ia', undefined, undefined, partie.langue))}
               onQuitter={onQuitter}
             />
           ) : aMoi ? (
@@ -522,7 +539,7 @@ function EcranIA({
       <Feuille ouvert={menu} onFermer={() => setMenu(false)}>
         <h3>Partie en cours</h3>
         <p style={{ margin: 0 }} className="note">
-          Contre <b>{profil.nom}</b> · toi {moi}, ordinateur {ia} · sac : {nonVues.length} lettres
+          Contre <b>{profil.nom}</b>{mentionLangue(partie.langue)} · toi {moi}, ordinateur {ia} · sac : {nonVues.length} lettres
         </p>
         <p style={{ margin: 0 }} className="note">
           {dernierTour}

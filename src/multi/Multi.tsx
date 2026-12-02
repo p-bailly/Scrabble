@@ -12,7 +12,9 @@ import { IconeHistorique, IconeMelanger, IconeMenu, IconePartager, IconePlus, Ic
 import { Plateau } from '../composants/Plateau'
 import { BoutonSac, Sac } from '../composants/Sac'
 import { FeuilleVerifier } from '../composants/VerifierMot'
+import { avecLangue, mentionLangue } from '../composants/Langue'
 import { lettresNonVues } from '../jeu/classique'
+import { choisirLangue, type Langue } from '../jeu/lettres'
 import { plateauDepuisTexte } from '../jeu/plateau'
 import { ADRESSE_WEB, URL_APK } from '../lib/adresses'
 import { demanderPermission, natif, notificationsAutorisees } from '../lib/notifications'
@@ -187,12 +189,12 @@ function ListeParties({ uid, pseudo, onPseudo }: { uid: string; pseudo: string; 
   // Une erreur ici (règles Firestore pas encore à jour) ne doit pas gâcher le reste de l'écran : pas d'invitations, c'est tout.
   useEffect(() => ecouterInvitations(uid, setRecues, (e) => console.warn('Invitations indisponibles', e)), [uid])
 
-  const nouvelle = async () => {
+  const nouvelle = async (langue: Langue = 'fr') => {
     setOccupe(true)
     setErreur('')
     try {
       void demanderPermission()
-      const c = await creerPartie(uid, pseudo)
+      const c = await creerPartie(uid, pseudo, undefined, false, langue)
       naviguer('partie/' + c)
     } catch (e) {
       setErreur(e instanceof Error ? e.message : String(e))
@@ -227,6 +229,10 @@ function ListeParties({ uid, pseudo, onPseudo }: { uid: string; pseudo: string; 
       <div className="actions debut">
         <button type="button" className="bouton principal large" onClick={() => void nouvelle()} disabled={occupe}>
           <IconePlus /> Nouvelle partie
+        </button>
+        {/* Dictionnaire anglais et points des lettres anglais : un bouton à part, pour garder « Nouvelle partie » d'un toucher. */}
+        <button type="button" className="bouton" onClick={() => void nouvelle('en')} disabled={occupe}>
+          En anglais
         </button>
       </div>
       {erreur && <div className="apercu erreur">{erreur}</div>}
@@ -348,7 +354,9 @@ function LigneInvitation({ p, uid, pseudo, parties }: { p: Partie; uid: string; 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <Avatar uid={p.createur} nom={nom} fond="var(--accent)" />
         <div className="principal">
-          <div style={{ fontWeight: 700 }}>{nom} t’invite à jouer</div>
+          <div style={{ fontWeight: 700 }}>
+            {nom} t’invite à jouer{p.langue === 'en' ? ' en anglais' : ''}
+          </div>
           <div className="note">
             {p.nbCoups > 0
               ? `${nom} a déjà joué son premier coup : à toi dès que tu acceptes`
@@ -415,6 +423,7 @@ function LignePartie({ p, uid, onErreur, onMasquer }: { p: Partie; uid: string }
         ? nomInvite
         : 'Invitation envoyée à ' + nomInvite
       : 'Nouvelle partie'
+  titre += mentionLangue(p.langue)
   if (p.enAttente) titre += ' · envoi en attente'
 
   // Le bouton × : abandonner une partie en cours, supprimer une invitation envoyée, retirer une partie terminée de la liste.
@@ -548,7 +557,7 @@ function InviterJoueur({ p, uid }: { p: Partie; uid: string }) {
 
   return (
     <div className="carte" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <b style={{ fontSize: 20 }}>Avec qui veux-tu jouer ?</b>
+      <b style={{ fontSize: 20 }}>Avec qui veux-tu jouer{p.langue === 'en' ? ' en anglais' : ''} ?</b>
       {invite ? (
         <div className="apercu" role="status">
           <span>
@@ -690,6 +699,8 @@ function PartieMulti({ code, uid }: { code: string; uid: string }) {
   useEffect(() => ecouterPartie(code, setP), [code])
   useEffect(() => ecouterChevalet(code, uid, setChevalet), [code, uid])
   useEffect(() => ecouterCoups(code, setCoups), [code])
+  // Valeurs des lettres et dictionnaire de la partie (App remet le français en quittant l'écran).
+  choisirLangue(p?.langue ?? 'fr')
 
   // Chaque coup reçu est revérifié (mots du dictionnaire et score) quand l'historique est complet.
   useEffect(() => {
@@ -808,12 +819,12 @@ function PartieMulti({ code, uid }: { code: string; uid: string }) {
             )}
             <Chevalet edition={edition} />
             {aMoi && (
-              <Apercu analyse={analyse} indice="Pose ton mot, ou vérifie-en un ici" onVerifier={(mot) => setFeuilleVerifier(mot ?? '')} />
+              <Apercu analyse={analyse} indice={avecLangue('Pose ton mot, ou vérifie-en un ici', p.langue)} onVerifier={(mot) => setFeuilleVerifier(mot ?? '')} />
             )}
             {brouillon && (
               <Apercu
                 analyse={analyse}
-                indice="Écris ici un mot à vérifier"
+                indice={avecLangue('Écris ici un mot à vérifier', p.langue)}
                 onVerifier={(mot) => setFeuilleVerifier(mot ?? '')}
               />
             )}
@@ -1036,7 +1047,7 @@ function Fin({ p, uid, nomAdv }: { p: Partie; uid: string; nomAdv: string }) {
     try {
       const pseudo = lire<string | null>('multi.pseudo', null) ?? p.pseudos[uid] ?? '?'
       const commence = quiCommence([p], uid, adv) === uid
-      naviguer('partie/' + (await creerPartie(uid, pseudo, { uid: adv, pseudo: nomAdv }, commence)))
+      naviguer('partie/' + (await creerPartie(uid, pseudo, { uid: adv, pseudo: nomAdv }, commence, p.langue)))
     } catch (e) {
       setErreur(messageErreur(e))
       setOccupe(false)

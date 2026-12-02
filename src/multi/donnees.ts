@@ -40,7 +40,7 @@ import {
 import { changer, finDePartie, lettresAdversaire, piocher } from '../jeu/classique'
 import type { TourAnalysable } from '../jeu/analyse'
 import { jetonsUtilises, jouer, lireReference, reference, retirerDuChevalet, type Analyse, type Pose } from '../jeu/coup'
-import { tousLesJetons } from '../jeu/lettres'
+import { tousLesJetons, type Langue } from '../jeu/lettres'
 import { plateauDepuisTexte, plateauEnTexte, plateauVide } from '../jeu/plateau'
 import { base, identifiant } from './firebase'
 import { prevenir } from './prevenir'
@@ -80,6 +80,8 @@ export interface Partie {
    * l'alternance, où le créateur commençait toujours : lire `premierJoueur`.
    */
   premier?: string
+  /** Langue du dictionnaire et des jetons, fixée à la création ; absente : français. */
+  langue?: Langue
   /** Écriture locale pas encore envoyée (hors ligne). */
   enAttente?: boolean
 }
@@ -395,10 +397,11 @@ export function bilansFaceAFace(parties: readonly Partie[], uid: string, depuis 
 /**
  * Crée une partie et renvoie son code. `invite` : joueur à inviter tout de suite (il voit l'invitation dans l'appli) ;
  * `commence` : c'est au créateur de commencer contre lui (`quiCommence`), il joue alors sans attendre qu'il accepte.
+ * `langue` : dictionnaire et jetons (le sac est tiré ici, elle ne change plus ensuite).
  */
-export async function creerPartie(uid: string, pseudo: string, invite?: JoueurTrouve, commence = false): Promise<string> {
+export async function creerPartie(uid: string, pseudo: string, invite?: JoueurTrouve, commence = false, langue: Langue = 'fr'): Promise<string> {
   const code = nouveauCode()
-  const { tires, sac } = piocher(tousLesJetons(), 7)
+  const { tires, sac } = piocher(tousLesJetons(langue), 7)
   const b = writeBatch(base())
   const partie: Omit<Partie, 'creeLe' | 'majLe'> & { creeLe: unknown; majLe: unknown } = {
     code,
@@ -416,6 +419,7 @@ export async function creerPartie(uid: string, pseudo: string, invite?: JoueurTr
     nbCoups: 0,
     dernier: null,
     fin: null,
+    ...(langue !== 'fr' ? { langue } : {}),
     creeLe: serverTimestamp(),
     majLe: serverTimestamp(),
   }

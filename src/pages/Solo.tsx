@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react'
 import { ConseilInstallation } from '../composants/ConseilInstallation'
 import { Entete } from '../composants/Entete'
+import { mentionLangue } from '../composants/Langue'
 import type { PartieIA } from '../jeu/contreIA'
 import { modeDe, totaux, type PartieDuplicate } from '../jeu/duplicate'
 import { naviguer } from '../lib/routeur'
@@ -70,7 +71,7 @@ export function Solo() {
         <Choix
           sigle="O"
           titre="Contre l’ordinateur"
-          texte="Une partie classique, tour par tour, du débutant au champion."
+          texte="Une partie classique, tour par tour, du débutant au champion, en français ou en anglais."
           etat={etatIA}
           onClick={() => naviguer('solo/ia')}
         />
@@ -95,7 +96,7 @@ function PartieEnCours({ e, onAbandon }: { e: EnCours; onAbandon: () => void }) 
     abandonner = () => abandonnerPartie(p)
   } else {
     const p = e.partie
-    mode = 'Contre l’ordinateur'
+    mode = 'Contre l’ordinateur' + mentionLangue(p.langue)
     coup = `Coup ${p.coups.length + 1} · contre ${nomNiveau(p.niveau)}`
     reprendre = 'solo/ia/' + encodeURIComponent(p.id)
     question = p.coups.length ? 'Abandonner cette partie ? L’ordinateur gagne.' : 'Abandonner cette partie ?'

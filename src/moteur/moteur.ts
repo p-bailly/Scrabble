@@ -2,6 +2,7 @@
 
 import type { Analyse, Coup, Pose } from '../jeu/coup'
 import type { ContexteIA, Decision } from '../jeu/ia'
+import { langueActive, type Langue } from '../jeu/lettres'
 import type { Plateau } from '../jeu/plateau'
 import type { Reponse, Requete } from './worker'
 
@@ -33,46 +34,60 @@ function envoyer(requete: Requete): Promise<Reponse> {
   })
 }
 
-/** Adresse du dictionnaire, relative à la page (marche à la racine comme dans un sous-dossier). */
-export const URL_DICO = new URL('dico/mots.dawg', document.baseURI).href
+/** Fichier du dictionnaire de chaque langue. */
+const FICHIER_DICO: Record<Langue, string> = { fr: 'dico/mots.dawg', en: 'dico/en.dawg' }
 
-let charge: Promise<{ nbMots: number; nom: string }> | null = null
+/** Adresse d'un dictionnaire, relative à la page (marche à la racine comme dans un sous-dossier). */
+export const urlDico = (langue: Langue) => new URL(FICHIER_DICO[langue], document.baseURI).href
 
-/** Charge le dictionnaire (une seule fois). */
-export function chargerDico(): Promise<{ nbMots: number; nom: string }> {
-  charge ??= envoyer({ type: 'charger', url: URL_DICO }).then((r) => {
-    if (r.type !== 'charge') throw new Error('Réponse inattendue')
-    return { nbMots: r.nbMots, nom: r.nom }
-  })
-  charge.catch(() => (charge = null))
+const charges = new Map<Langue, Promise<{ nbMots: number; nom: string }>>()
+
+/**
+ * Charge le dictionnaire d'une langue (une seule fois). Les autres fonctions travaillent dans la langue active
+ * (`choisirLangue`, celle de la partie affichée) : le Worker y règle aussi les valeurs des lettres.
+ */
+export function chargerDico(langue: Langue = langueActive()): Promise<{ nbMots: number; nom: string }> {
+  let charge = charges.get(langue)
+  if (!charge) {
+    charge = envoyer({ type: 'charger', langue, url: urlDico(langue) }).then((r) => {
+      if (r.type !== 'charge') throw new Error('Réponse inattendue')
+      return { nbMots: r.nbMots, nom: r.nom }
+    })
+    charges.set(langue, charge)
+    charge.catch(() => charges.delete(langue))
+  }
   return charge
 }
 
 export async function analyser(plateau: Plateau, poses: Pose[]): Promise<Analyse> {
-  await chargerDico()
-  const r = await envoyer({ type: 'analyser', plateau, poses })
+  const langue = langueActive()
+  await chargerDico(langue)
+  const r = await envoyer({ type: 'analyser', plateau, poses, langue })
   if (r.type !== 'analyse') throw new Error('Réponse inattendue')
   return r.analyse
 }
 
 export async function chercherCoups(plateau: Plateau, tirage: string[], limite?: number): Promise<{ coups: Coup[]; total: number; duree: number; scrabble?: Coup }> {
-  await chargerDico()
-  const r = await envoyer({ type: 'generer', plateau, tirage, limite })
+  const langue = langueActive()
+  await chargerDico(langue)
+  const r = await envoyer({ type: 'generer', plateau, tirage, limite, langue })
   if (r.type !== 'coups') throw new Error('Réponse inattendue')
   return { coups: r.coups, total: r.total, duree: r.duree, scrabble: r.scrabble }
 }
 
 export async function motsConnus(mots: string[]): Promise<boolean[]> {
-  await chargerDico()
-  const r = await envoyer({ type: 'contient', mots })
+  const langue = langueActive()
+  await chargerDico(langue)
+  const r = await envoyer({ type: 'contient', mots, langue })
   if (r.type !== 'contient') throw new Error('Réponse inattendue')
   return r.resultats
 }
 
 /** Coup de l'IA : le Web Worker génère tous les coups légaux et choisit selon le niveau. */
 export async function decisionIA(contexte: ContexteIA): Promise<Decision> {
-  await chargerDico()
-  const r = await envoyer({ type: 'ia', contexte })
+  const langue = langueActive()
+  await chargerDico(langue)
+  const r = await envoyer({ type: 'ia', contexte, langue })
   if (r.type !== 'decision') throw new Error('Réponse inattendue')
   return r.decision
 }

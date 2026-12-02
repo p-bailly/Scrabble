@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { surMasquageOnglets } from './composants/EcranJeu'
 import { Logo } from './composants/Entete'
 import { IconeLoupe, IconeParties, IconeReglages, IconeSolo, IconeStats } from './composants/Icones'
+import { choisirLangue } from './jeu/lettres'
 import { useChemin } from './lib/routeur'
 import { lire } from './lib/stockage'
 import { ContreIA } from './pages/ContreIA'
@@ -52,6 +53,8 @@ export function App() {
   const [ongletsMasques, setOngletsMasques] = useState(false)
   useEffect(() => surMasquageOnglets(setOngletsMasques), [])
   const page = chemin[0] ?? 'solo'
+  // Français partout, sauf dans une partie en anglais : son écran choisit sa langue en s'affichant, juste après.
+  choisirLangue('fr')
   let contenu: ReactNode
   if (page === 'correction') contenu = <Correction id={decodeURIComponent(chemin[1] ?? 'courante')} />
   else if (page === 'dictionnaire') contenu = <Dictionnaire />

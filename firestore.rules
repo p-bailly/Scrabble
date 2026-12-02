@@ -106,6 +106,8 @@ service cloud.firestore {
         && request.resource.data.nbCoups == 0
         && request.resource.data.get('invites', []).size() <= 1
         && !invite(request.resource.data)
+        // Langue du dictionnaire et des jetons : absente en français, fixée à la création.
+        && request.resource.data.get('langue', 'fr') in ['fr', 'en']
         && tourEnAttente(request.resource.data);
 
       allow update: if connecte() && (
@@ -117,7 +119,7 @@ service cloud.firestore {
           && request.resource.data.etat == 'encours'
           && request.resource.data.nbCoups == resource.data.nbCoups
           && (resource.data.nbCoups == 0 || request.resource.data.tour == request.auth.uid)
-          && inchange(['createur', 'code', 'creeLe', 'plateau']))
+          && inchange(['createur', 'code', 'creeLe', 'plateau', 'langue']))
         ||
         // Premier coup du créateur avant l'arrivée de l'invité (l'invitation lui a donné le tour) : la partie reste en
         // attente, et plus personne n'a la main jusqu'à ce que l'invité rejoigne.
@@ -128,20 +130,20 @@ service cloud.firestore {
           && request.resource.data.etat == 'attente'
           && request.resource.data.nbCoups == 1
           && request.resource.data.tour == null
-          && inchange(['createur', 'code', 'creeLe', 'joueurs', 'invites', 'refus', 'pseudos']))
+          && inchange(['createur', 'code', 'creeLe', 'joueurs', 'invites', 'refus', 'pseudos', 'langue']))
         ||
         // Jouer : seulement le joueur dont c'est le tour, un coup à la fois.
         (resource.data.etat == 'encours'
           && resource.data.tour == request.auth.uid
           && request.resource.data.nbCoups == resource.data.nbCoups + 1
           && request.resource.data.tour != request.auth.uid
-          && inchange(['createur', 'code', 'creeLe', 'joueurs']))
+          && inchange(['createur', 'code', 'creeLe', 'joueurs', 'langue']))
         ||
         // Abandonner une partie en cours (l'adversaire gagne).
         (resource.data.etat == 'encours' && joueur(resource.data)
           && request.resource.data.etat == 'finie'
           && request.resource.data.nbCoups == resource.data.nbCoups
-          && inchange(['createur', 'code', 'creeLe', 'joueurs', 'plateau', 'sac', 'scores']))
+          && inchange(['createur', 'code', 'creeLe', 'joueurs', 'plateau', 'sac', 'scores', 'langue']))
         ||
         // Inviter un joueur, ou annuler l'invitation : le créateur, tant que personne n'a rejoint (un invité au plus). Le
         // tour suit l'invitation (`tourEnAttente`) : jamais de second coup avant l'arrivée de l'invité.

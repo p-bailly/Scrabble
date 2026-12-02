@@ -1,7 +1,7 @@
-// Service worker : l'app et le dictionnaire s'ouvrent hors ligne.
+// Service worker : l'app et le dictionnaire s'ouvrent hors ligne (le dictionnaire anglais, une fois ouvert une première fois).
 // Les données des parties à deux (Firestore, Firebase) ne passent jamais par ce cache.
 // Incrémenter VERSION quand l'icône, la coque de l'app ou le dictionnaire change.
-const VERSION = 'v2'
+const VERSION = 'v3'
 const COQUE = `coque-${VERSION}`
 const DICO = `dico-${VERSION}`
 
@@ -43,8 +43,8 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Dictionnaire : cache d'abord (il ne change qu'avec VERSION).
-  if (url.pathname.endsWith('/dico/mots.dawg')) {
+  // Dictionnaires : cache d'abord (ils ne changent qu'avec VERSION).
+  if (/\/dico\/[a-z]+\.dawg$/.test(url.pathname)) {
     event.respondWith(
       caches.open(DICO).then(async (cache) => {
         const enCache = await cache.match(req, { ignoreSearch: true })

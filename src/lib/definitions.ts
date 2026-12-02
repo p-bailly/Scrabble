@@ -1,6 +1,7 @@
-// Définitions des mots : Wiktionnaire français (API MediaWiki publique, nécessite une connexion), mises en cache sur l'appareil.
+// Définitions des mots : Wiktionnaire français (mots anglais compris, section « Anglais ») (API MediaWiki publique, nécessite une connexion), mises en cache sur l'appareil.
 // L'ancienne adresse « /api/rest_v1/page/definition/… » répond 501 depuis que Wikimédia l'a retirée.
 
+import { langueActive, type Langue } from '../jeu/lettres'
 import { ecrire, lire } from './stockage'
 
 export interface Definition {
@@ -43,11 +44,14 @@ function lienLemme(li: Element): string | undefined {
   return liens.at(-1)?.getAttribute('title') ?? undefined
 }
 
+/** Section du Wiktionnaire français à lire selon la langue du mot : un mot anglais y a sa définition en français. */
+const SECTION: Record<Langue, string> = { fr: 'Français', en: 'Anglais' }
+
 /**
- * Sens et définitions de la section « Français » d'une page du Wiktionnaire (HTML rendu, `action=parse`), et, si la
- * page n'est qu'une forme fléchie (pluriel, conjugaison…), le mot d'origine.
+ * Sens et définitions de la section « Français » (ou « Anglais ») d'une page du Wiktionnaire (HTML rendu,
+ * `action=parse`), et, si la page n'est qu'une forme fléchie (pluriel, conjugaison…), le mot d'origine.
  */
-export function lirePage(html: string): { sens: Definition['sens']; lemme?: string } {
+export function lirePage(html: string, langue: Langue = 'fr'): { sens: Definition['sens']; lemme?: string } {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const racine = doc.querySelector('.mw-parser-output') ?? doc.body
   const sens: Definition['sens'] = []
@@ -59,7 +63,7 @@ export function lirePage(html: string): { sens: Definition['sens']; lemme?: stri
     const niveau = niveauTitre(el)
     if (niveau === 2) {
       if (enFrancais) break
-      enFrancais = !!el.querySelector('.sectionlangue#fr') || normaliser(el.textContent ?? '') === 'Français'
+      enFrancais = !!el.querySelector('.sectionlangue#' + langue) || normaliser(el.textContent ?? '') === SECTION[langue]
       nature = null
     } else if (niveau && enFrancais) {
       const titre = el.querySelector('.titredef')
@@ -81,7 +85,7 @@ export function lirePage(html: string): { sens: Definition['sens']; lemme?: stri
   return sens.every((s) => /^forme d/i.test(s.nature)) ? { sens, lemme } : { sens }
 }
 
-async function definitionDe(titre: string, suivreLemme = true): Promise<Definition | null> {
+async function definitionDe(titre: string, langue: Langue, suivreLemme = true): Promise<Definition | null> {
   const r = await fetch(
     `${API}/w/api.php?action=parse&page=${encodeURIComponent(titre)}&redirects=1&prop=text&disabletoc=1&disableeditsection=1&format=json&formatversion=2&origin=*`,
     { headers: ENTETES },
@@ -91,9 +95,9 @@ async function definitionDe(titre: string, suivreLemme = true): Promise<Definiti
   // Une page qui n'existe pas n'est pas une panne : le Wiktionnaire n'a simplement pas ce mot.
   if (json.error?.code === 'missingtitle' || json.error?.code === 'invalidtitle') return null
   if (json.error || !json.parse) throw new Error(`Wiktionnaire indisponible (${json.error?.code ?? 'réponse vide'})`)
-  const { sens, lemme } = lirePage(json.parse.text)
+  const { sens, lemme } = lirePage(json.parse.text, langue)
   if (!sens.length) return null
-  const origine = suivreLemme && lemme && lemme.toLowerCase() !== titre.toLowerCase() ? await definitionDe(lemme, false) : null
+  const origine = suivreLemme && lemme && lemme.toLowerCase() !== titre.toLowerCase() ? await definitionDe(lemme, langue, false) : null
   return origine ? { titre, sens, lemme: origine } : { titre, sens }
 }
 
@@ -105,12 +109,17 @@ export function viderDefinitions() {
   ecrire(CLE, null)
 }
 
-/** Définition d'un mot du dictionnaire (majuscules sans accents) ; null si le Wiktionnaire n'en a pas. */
-export async function chercherDefinition(mot: string): Promise<Definition | null> {
+/**
+ * Définition d'un mot du dictionnaire (majuscules sans accents) ; null si le Wiktionnaire n'en a pas. Langue : celle
+ * de la partie affichée (un mot anglais est cherché dans la section « Anglais », définition en français).
+ */
+export async function chercherDefinition(mot: string, langue: Langue = langueActive()): Promise<Definition | null> {
   const m = mot.toLowerCase()
-  if (memoire.has(m)) return memoire.get(m) ?? null
-  let trouvee = await definitionDe(m)
-  if (!trouvee) {
+  // Clé du cache : le mot seul en français (comme avant), préfixé sinon (« en:chat » n'est pas « chat »).
+  const cle = langue === 'fr' ? m : `${langue}:${m}`
+  if (memoire.has(cle)) return memoire.get(cle) ?? null
+  let trouvee = await definitionDe(m, langue)
+  if (!trouvee && langue === 'fr') {
     // Le dictionnaire n'a pas d'accents : on cherche la graphie accentuée (école, cœur…).
     // Une panne ici ne doit pas être gardée comme « pas de définition ».
     const r = await fetch(`${API}/w/api.php?action=opensearch&search=${encodeURIComponent(m)}&limit=50&format=json&origin=*`, { headers: ENTETES })
@@ -118,12 +127,12 @@ export async function chercherDefinition(mot: string): Promise<Definition | null
     const [, titres] = (await r.json()) as [string, string[]]
     for (const t of titres) {
       if (sansAccents(t.toLowerCase()) === m && t.toLowerCase() !== m) {
-        trouvee = await definitionDe(t)
+        trouvee = await definitionDe(t, langue)
         if (trouvee) break
       }
     }
   }
-  memoire.set(m, trouvee)
+  memoire.set(cle, trouvee)
   ecrire(CLE, Object.fromEntries([...memoire].slice(-300)))
   return trouvee
 }
