@@ -12,7 +12,7 @@ citent son titre : le garder en cas de renommage.
   `firebase.json`), puis un `firebase.config.json` avec `"projectId": "demo-scrabble"`, `"apiKey": "demo"`, `"emulateurs": true`.
   Attention : `firebase.config.json` est **versionné** (vrai projet `scrabble-pbailly`) : le restaurer avant de committer.
 - APK en local : Android SDK (plateforme 36) + Java 21, `npm run android` → `android/app/build/outputs/apk/release/app-release.apk`.
-- `npm run dico -- liste.txt "Nom"` : voir Dictionnaire. `scripts/dico.ts` et `src/jeu/construireDawg.ts` tournent directement sous Node
+- `npm run dico -- liste.txt "Nom" [fr|en]` : voir Dictionnaire. `scripts/dico.ts` et `src/jeu/construireDawg.ts` tournent directement sous Node
   (`.ts` importés avec extension, `erasableSyntaxOnly`) : `construireDawg.ts` reste sans import, sans enum ni syntaxe TS non effaçable.
 - CI : `verification.yml` (PR : typecheck, tests avec émulateur, build, APK + contrôle du `versionName`), `deploy.yml` (Pages) et
   `android.yml` (APK, release « apk ») uniquement sur la branche par défaut.
@@ -22,6 +22,12 @@ citent son titre : le garder en cas de renommage.
   (Appel-Jacobson sur le DAWG, jokers compris), comparé dans les tests à une force brute indépendante. Il tourne dans le Web
   Worker `src/moteur/` (≈ 59 000 coups en < 0,3 s dans le pire cas, deux jokers en milieu de partie).
 - Jetons : `?` = joker sur le chevalet ou dans le sac, **minuscule** = joker posé sur le plateau (« e » = joker joué en E).
+- Anglais : contre l'ordinateur (choix « Langue » de l'accueil, `ReglagesIA.langue`) et à deux (bouton « En anglais » à côté de
+  « Nouvelle partie », qui reste d'un toucher). Champ `langue` (absent = français) de `PartieIA` et de `parties/{code}`, fixé à la
+  création (le sac est tiré à ce moment) ; la revanche le reprend. Jetons et valeurs : `JEUX` de `lettres.ts`. **Langue active** globale
+  (`choisirLangue`) : `DISTRIBUTION`, `VALEURS`, `VALEUR_CODE`, `valeur()` la suivent ; `App` remet le français à chaque rendu, puis
+  l'écran d'une partie (`EcranIA`, `PartieMulti`, `AnalysePartie`) pose la sienne en s'affichant. Le Worker reçoit la langue avec chaque
+  requête (`moteur.ts`) et garde un DAWG par langue. Duplicate : français seulement (règles FISF).
 - Autres dossiers : `pages/` (écrans solo), `solo/` (sauvegardes, historiques), `multi/` (Firebase, parties à deux, invitations,
   veille des coups), `lib/` (routage par hash, stockage local, réglages, synchro, notifications), `functions/` (Cloud Function push).
 - Réglages : tout est sur l'appareil (`src/lib/reglages.ts`) sauf le pseudo, « être trouvé par les autres joueurs » et l'icône
@@ -43,7 +49,7 @@ citent son titre : le garder en cas de renommage.
   UI inspirée de DupliJeu (visuel seulement, aucun élément repris).
 
 ## Règles du jeu (choix non évidents)
-- Plateau classique, 102 jetons français (`lettres.ts`), 50 points pour 7 lettres posées d'un coup. Échange seulement s'il reste
+- Plateau classique, 102 jetons français (100 en anglais, `lettres.ts`), 50 points pour 7 lettres posées d'un coup. Échange seulement s'il reste
   ≥ 7 jetons dans le sac ; fin : sac vide + chevalet vidé, ou 6 passes de suite, **à condition que les deux joueurs aient joué autant de tours** (si le premier
   joueur finit, l'autre joue un dernier tour : règle maison, `finDePartie` reçoit le nombre de tours joués). Celui qui n'a pas commencé joue donc
   toujours le dernier tour : son adversaire, celui qui a commencé, a le nom surligné dans la barre des scores (`NomJoueur`), et le menu de la partie
@@ -62,7 +68,8 @@ citent son titre : le garder en cas de renommage.
   de `parties/{code}/coups/{n}`) ; les parties plus anciennes ne sont pas analysables. « Meilleur » = le plus de points (lettres gardées
   et points de fin de partie ignorés) ; « Scrabble loupé » = un coup posant les 7 lettres était possible (le Worker renvoie le meilleur, même hors des 10 premiers). Plateau qu'on fait défiler tour par tour. À deux, l'analyse n'ouvre qu'après la fin de partie (elle montre le jeu de l'adversaire).
 - Le dictionnaire n'a volontairement **aucune** recherche (début, fin, « avec mes lettres »…) : il vérifie un mot précis.
-- Définitions : Wiktionnaire (`src/lib/definitions.ts`, en-tête `Api-User-Agent`), graphie accentuée retrouvée par `opensearch` ;
+- Définitions : Wiktionnaire français (`src/lib/definitions.ts`, en-tête `Api-User-Agent`), section « Anglais » pour un mot d'une partie en
+  anglais (définition en français), graphie accentuée retrouvée par `opensearch` (français seulement) ;
   pour une forme fléchie (« Pluriel de chat. »), la définition du mot d'origine suit. Cache sur l'appareil (300 mots).
 
 ## Dictionnaire
@@ -70,7 +77,10 @@ citent son titre : le garder en cas de renommage.
   libre** (Larousse/FISF, dépôt d'origine sans licence) : usage perso ; à retirer si un ayant droit le demande. Pas d'ODS9 en accès libre.
   Alternatives libres : Grammalecte (MPL 2.0), Lexique (CC BY-SA 4.0), qui contiennent des mots que l'ODS refuse et en oublient d'autres.
 - Stocké en DAWG (`public/dico/mots.dawg`, ≈ 439 Ko), mots en majuscules sans accents ni traits d'union, chargé dans le Worker.
-- Remplacer : `npm run dico -- liste.txt "Nom"` (un mot par ligne ; majuscules, accents retirés, é → E, œ → OE ; écarte trait d'union,
+- Anglais : ENABLE (domaine public, 172 823 mots dont 168 551 de 2 à 15 lettres ; `dolph/dictionary`, `enable1.txt`), dans
+  `public/dico/en.dawg` (≈ 474 Ko), chargé au premier usage et mis en cache par `sw.js`. Ni QI ni ZA ni OK : pour le Collins (CSW, non libre)
+  ou le TWL, `npm run dico -- liste.txt "Nom" en`.
+- Remplacer : `npm run dico -- liste.txt "Nom" [fr|en]` (`en` écrit `en.dawg`) (un mot par ligne ; majuscules, accents retirés, é → E, œ → OE ; écarte trait d'union,
   apostrophe, chiffre, < 2 ou > 15 lettres). Puis **incrémenter `VERSION` dans `public/sw.js`** (sinon les appareils gardent l'ancien
   dictionnaire en cache) ; `VERSION` aussi à changer quand l'icône ou la coque de l'app change.
 

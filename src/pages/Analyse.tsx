@@ -10,6 +10,7 @@ import { Plateau } from '../composants/Plateau'
 import { bilanParJoueur, manqueAGagner, plateauxAvant, scrabbleLoupe, toursDeIA, type Meilleurs, type TourAnalysable } from '../jeu/analyse'
 import { reference, type Coup } from '../jeu/coup'
 import { PROFILS } from '../jeu/ia'
+import { choisirLangue, type Langue } from '../jeu/lettres'
 import { naviguer } from '../lib/routeur'
 import { chercherCoups } from '../moteur/moteur'
 import { formatPct } from '../solo/sauvegarde'
@@ -24,6 +25,8 @@ export interface PartieAnalysee {
   joueurs: { id: string; nom: string }[]
   /** Le joueur qui regarde (filtre « Mes coups »). */
   moi: string
+  /** Absente : français. */
+  langue?: Langue
 }
 
 /** Cherche, tour après tour, les meilleurs coups possibles avec le chevalet de chaque joueur. */
@@ -61,6 +64,8 @@ function useMeilleurs(tours: TourAnalysable[], plateaux: ReturnType<typeof plate
 
 export function AnalysePartie({ partie, retour }: { partie: PartieAnalysee; retour: string }) {
   const { tours, joueurs, moi } = partie
+  // Dictionnaire et valeurs des lettres de la partie, pour chercher les meilleurs coups.
+  choisirLangue(partie.langue ?? 'fr')
   const plateaux = useMemo(() => plateauxAvant(tours), [tours])
   const { resultats, erreur } = useMeilleurs(tours, plateaux)
   const [filtre, setFiltre] = useState<'tous' | 'moi'>('tous')
@@ -380,6 +385,7 @@ export function AnalyseIA({ id }: { id: string }) {
         { id: 'ia', nom: profil.nom },
       ],
       moi: 'moi',
+      langue: p.langue,
     }
   }, [id])
   if (!donnees)

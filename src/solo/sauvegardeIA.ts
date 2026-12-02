@@ -2,6 +2,7 @@
 
 import { abandonnerIA, resumeIA, type PartieIA, type ResumeIA } from '../jeu/contreIA'
 import { NIVEAUX, type NiveauIA } from '../jeu/ia'
+import type { Langue } from '../jeu/lettres'
 import { ecrire, lire } from '../lib/stockage'
 import { ecrireEstampille, lireEstampille, signaler, type Adapteur } from '../lib/synchro'
 
@@ -55,9 +56,11 @@ export interface ReglagesIA {
   niveau: NiveauIA
   /** Qui joue le premier coup. */
   premier: 'moi' | 'ia' | 'hasard'
+  /** Dictionnaire et jetons. */
+  langue: Langue
 }
 
-export const lireReglagesIA = (): ReglagesIA => ({ niveau: 'amateur', premier: 'hasard', ...lire<Partial<ReglagesIA>>(REGLAGES, {}) })
+export const lireReglagesIA = (): ReglagesIA => ({ niveau: 'amateur', premier: 'hasard', langue: 'fr', ...lire<Partial<ReglagesIA>>(REGLAGES, {}) })
 export function ecrireReglagesIA(r: ReglagesIA) {
   ecrire(REGLAGES, r)
   signaler('reglages', 'ia', r)

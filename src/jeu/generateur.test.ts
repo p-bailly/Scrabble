@@ -3,7 +3,7 @@ import { analyserCoup, jouer, reference } from './coup'
 import { Dawg } from './dawg'
 import { genererCoups, meilleurCoup } from './generateur'
 import { Hasard } from './hasard'
-import { tousLesJetons } from './lettres'
+import { choisirLangue, tousLesJetons } from './lettres'
 import { index, type Plateau } from './plateau'
 import { cleNormalisee, dicoAppli, dicoDe, ecrire, formables, oracle, vide } from './outils-test'
 
@@ -112,5 +112,19 @@ describe('générateur de coups', () => {
     const tirage = ['A', 'E', 'I', 'S', 'T', 'R', '?']
     verifier(ods, formables(ods.mots(), tirage, p), p, tirage)
     expect(index(0, 0)).toBe(0)
+  })
+})
+
+describe('générateur en anglais', () => {
+  it('cherche dans le dictionnaire anglais avec les valeurs anglaises', () => {
+    try {
+      choisirLangue('en')
+      const coups = genererCoups(dicoAppli('en'), vide(), ['Q', 'U', 'I', 'Z', 'E', 'R', 'S'])
+      // Q 10, U 1, I 1, Z 10 (en français : Q 8), sans lettre double possible, mot doublé par le centre.
+      expect(coups.find((c) => c.mot === 'QUIZ')?.points).toBe(44)
+      for (const c of coups.slice(0, 20)) expect(analyserCoup(vide(), c.poses, dicoAppli('en')).points).toBe(c.points)
+    } finally {
+      choisirLangue('fr')
+    }
   })
 })

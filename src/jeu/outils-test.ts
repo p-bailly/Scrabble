@@ -7,15 +7,17 @@ import { Dawg } from './dawg'
 import { JOKER } from './lettres'
 import { CENTRE, TAILLE, index, plateauVide, type Plateau } from './plateau'
 
-let ods: Dawg | null = null
+const dicos = new Map<string, Dawg>()
 
-/** Le dictionnaire de l'appli (public/dico/mots.dawg). */
-export function dicoAppli(): Dawg {
-  if (!ods) {
-    const octets = readFileSync(new URL('../../public/dico/mots.dawg', import.meta.url))
-    ods = Dawg.depuisFichier(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength))
+/** Un dictionnaire de l'appli : public/dico/mots.dawg (français) ou public/dico/en.dawg (anglais). */
+export function dicoAppli(langue: 'fr' | 'en' = 'fr'): Dawg {
+  let d = dicos.get(langue)
+  if (!d) {
+    const octets = readFileSync(new URL(`../../public/dico/${langue === 'en' ? 'en' : 'mots'}.dawg`, import.meta.url))
+    d = Dawg.depuisFichier(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength))
+    dicos.set(langue, d)
   }
-  return ods
+  return d
 }
 
 export const dicoDe = (mots: string[]): Dawg => new Dawg(construireDawg(preparerListe(mots)))

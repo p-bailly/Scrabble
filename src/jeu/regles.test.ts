@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { analyserCoup, lireReference, reference, retirerDuChevalet, jetonsUtilises } from './coup'
-import { DISTRIBUTION, VALEURS, tousLesJetons, sommeValeurs } from './lettres'
+import { DISTRIBUTION, JEUX, VALEURS, choisirLangue, langueActive, tousLesJetons, sommeValeurs, valeur } from './lettres'
 import { BONUS, CENTRE, index, plateauDepuisTexte, plateauEnTexte } from './plateau'
 import { dicoDe, ecrire, posesDe, vide } from './outils-test'
 
@@ -138,5 +138,33 @@ describe('analyse des coups', () => {
   it('retirer des lettres du chevalet', () => {
     expect(retirerDuChevalet(['A', 'B', '?'], ['?', 'A'])).toEqual(['B'])
     expect(retirerDuChevalet(['A', 'B'], ['C'])).toBeNull()
+  })
+})
+
+describe('jeu anglais', () => {
+  it('100 jetons dont 2 jokers, avec les valeurs anglaises', () => {
+    const jetons = tousLesJetons('en')
+    expect(jetons).toHaveLength(100)
+    expect(jetons.filter((j) => j === '?')).toHaveLength(2)
+    expect(JEUX.en.distribution.E).toBe(12)
+    expect(JEUX.en.valeurs.Q + JEUX.en.valeurs.Z + JEUX.en.valeurs.K + JEUX.en.valeurs.W).toBe(29)
+    expect(jetons.reduce((s, t) => s + JEUX.en.valeurs[t], 0)).toBe(187)
+  })
+
+  it('la langue active règle les valeurs des lettres, donc les scores', () => {
+    const p = vide()
+    const poses = posesDe(p, 7, 7, 'H', 'QUIZ')
+    const dico = dicoDe(['QUIZ'])
+    expect(analyserCoup(p, poses, dico).points).toBe((8 + 1 + 1 + 10) * 2)
+    try {
+      choisirLangue('en')
+      expect(langueActive()).toBe('en')
+      expect(valeur('K')).toBe(5)
+      expect(analyserCoup(p, poses, dico).points).toBe((10 + 1 + 1 + 10) * 2)
+      expect(tousLesJetons()).toHaveLength(100)
+    } finally {
+      choisirLangue('fr')
+    }
+    expect(valeur('K')).toBe(10)
   })
 })

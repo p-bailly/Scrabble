@@ -5,6 +5,7 @@ Appli perso de **Scrabble en français**, web app installable (PWA) aussi livré
 - **Duplicate en solo** : même tirage pour tout le monde, on cherche le meilleur mot (« entraînement » ou « topping ») ;
 - **Partie solo contre l'ordinateur**, en cinq niveaux ;
 - **Parties à deux en différé** : on touche le nom d'un joueur de l'appli pour l'inviter, ou on envoie un lien ;
+- **En anglais** aussi, contre l'ordinateur ou à deux : dictionnaire anglais (ENABLE) et jetons anglais (100, valeurs anglaises) ;
 - **Dictionnaire** (ODS8) : vérification d'un mot et de sa valeur, définitions ;
 - **Mode simple** et **taille du texte** (Réglages) : une appli dépouillée et lisible pour une personne âgée.
 
@@ -44,4 +45,5 @@ fermée) et le nom de domaine sont détaillés dans [`CLAUDE.md`](CLAUDE.md).
 ## Licence
 
 Projet perso de p-bailly, sans lien avec Mattel, Hasbro, Larousse ou la FISF. Scrabble® est une marque déposée. La liste de
-mots (ODS8) n'est pas libre : elle est utilisée ici pour un usage personnel (détails dans [`CLAUDE.md`](CLAUDE.md)).
+mots (ODS8) n'est pas libre : elle est utilisée ici pour un usage personnel (détails dans [`CLAUDE.md`](CLAUDE.md)). La liste
+anglaise (ENABLE) est dans le domaine public.

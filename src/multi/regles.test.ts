@@ -239,5 +239,16 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('règles Firestore', () =>
       await assertFails(setDoc(doc(moi(), 'parties', 'NOUV02'), maPartie({ code: 'NOUV02', invites: [], tour: 'moi' })))
       await assertFails(setDoc(doc(moi(), 'parties', 'NOUV03'), maPartie({ code: 'NOUV03', invites: ['autre'], tour: 'autre' })))
     })
+
+    it('la langue se choisit à la création, puis ne change plus', async () => {
+      await assertSucceeds(setDoc(doc(moi(), 'parties', 'ANGL01'), maPartie({ code: 'ANGL01', langue: 'en' })))
+      await assertFails(setDoc(doc(moi(), 'parties', 'ANGL02'), maPartie({ code: 'ANGL02', langue: 'de' })))
+      // Ni celui qui rejoint, ni un joueur à son tour ne la changent.
+      const chezLui = doc(autre(), 'parties', 'ANGL01')
+      await assertFails(updateDoc(chezLui, { joueurs: ['moi', 'autre'], etat: 'encours', invites: [], tour: 'autre', premier: 'autre', langue: 'fr' }))
+      await assertSucceeds(updateDoc(chezLui, { joueurs: ['moi', 'autre'], etat: 'encours', invites: [], tour: 'autre', premier: 'autre' }))
+      await assertFails(updateDoc(chezLui, { nbCoups: 1, tour: 'moi', langue: 'fr' }))
+      await assertSucceeds(updateDoc(chezLui, { nbCoups: 1, tour: 'moi' }))
+    })
   })
 })

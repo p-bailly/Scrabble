@@ -7,7 +7,7 @@ import { MIN_SAC_POUR_CHANGER, changer, finDePartie, lettresAdversaire, piocher 
 import { jetonsUtilises, jouer, retirerDuChevalet, type Coup } from './coup'
 import type { Indice } from './duplicate'
 import type { Decision, NiveauIA } from './ia'
-import { tousLesJetons } from './lettres'
+import { tousLesJetons, type Langue } from './lettres'
 import { plateauDepuisTexte, plateauEnTexte, plateauVide } from './plateau'
 
 export type Camp = 'moi' | 'ia'
@@ -36,6 +36,8 @@ export interface PartieIA {
   version: 1
   id: string
   niveau: NiveauIA
+  /** Langue du dictionnaire et des jetons (absente des parties d'avant l'anglais : français). */
+  langue?: Langue
   creeLe: number
   /** Dernière sauvegarde de la partie en cours (la liste des parties en cours s'ordonne dessus). */
   majLe?: number
@@ -64,13 +66,15 @@ export function nouvellePartieIA(
   premier: Camp = Math.random() < 0.5 ? 'moi' : 'ia',
   hasard: () => number = Math.random,
   id = `ia-${Date.now()}`,
+  langue: Langue = 'fr',
 ): PartieIA {
-  const moi = piocher(tousLesJetons(), 7, hasard)
+  const moi = piocher(tousLesJetons(langue), 7, hasard)
   const ia = piocher(moi.sac, 7, hasard)
   return {
     version: 1,
     id,
     niveau,
+    ...(langue !== 'fr' ? { langue } : {}),
     creeLe: Date.now(),
     plateau: plateauEnTexte(plateauVide()),
     sac: ia.sac,
@@ -214,6 +218,8 @@ export function chevaletAdverseConnu(p: PartieIA, camp: Camp): string[] | null {
 export interface ResumeIA {
   id: string
   niveau: NiveauIA
+  /** Absente : français. */
+  langue?: Langue
   date: number
   moi: number
   ia: number
@@ -227,6 +233,7 @@ export interface ResumeIA {
 export const resumeIA = (p: PartieIA): ResumeIA => ({
   id: p.id,
   niveau: p.niveau,
+  ...(p.langue && p.langue !== 'fr' ? { langue: p.langue } : {}),
   date: p.creeLe,
   moi: p.scores.moi,
   ia: p.scores.ia,

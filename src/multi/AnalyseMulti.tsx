@@ -19,6 +19,7 @@ export default function AnalyseMulti({ code, uid }: { code: string; uid: string 
       // Moi d'abord : c'est mon bilan qu'on regarde en premier.
       joueurs: [uid, ...p.joueurs.filter((j) => j !== uid)].map((id) => ({ id, nom: id === uid ? 'Toi' : (p.pseudos[id] ?? '?') })),
       moi: uid,
+      langue: p.langue,
     }
   }, [p, coups, uid])
 

@@ -45,4 +45,11 @@ describe('DAWG', () => {
       expect(ods.contient(m), m).toBe(true)
     for (const m of ['ZZ', 'MAISONN', 'QQ', 'BONJOURZ']) expect(ods.contient(m), m).toBe(false)
   })
+
+  it('dictionnaire anglais de l’appli (ENABLE)', () => {
+    const en = dicoAppli('en')
+    expect(en.nbMots).toBeGreaterThan(160000)
+    for (const m of ['HOUSE', 'QUIZ', 'JUKEBOX', 'ZYZZYVA', 'XU', 'AA']) expect(en.contient(m), m).toBe(true)
+    for (const m of ['MAISON', 'QI', 'HOUSEZ']) expect(en.contient(m), m).toBe(false)
+  })
 })
