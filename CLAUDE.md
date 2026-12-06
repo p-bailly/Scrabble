@@ -36,7 +36,10 @@ citent son titre : le garder en cas de renommage.
   l'initiale du pseudo partout (`Avatar.tsx`) ; elle se lit dans la fiche du joueur, pas dans les parties, et suit donc ses changements. En haut l'essentiel
   (taille du texte, thème, être prévenu, compte), puis tout le reste (plateau, notifications, données), sans partie repliée. Taille du texte : `--texte`
   (`data-texte` sur `<html>`, posé aussi par `index.html`), qui multiplie les `font-size` de l'interface, jamais celles du plateau ni des jetons.
-- Écran d'ouverture : « Mes parties » (premier onglet) ; seul qui a choisi de jouer sans compte arrive sur le menu Solo. Le bilan face à face est dans l'onglet Stats (par adversaire : résultats, 5 dernières parties, séries, scores moyens et records hors abandons, parties à analyser). Partie à deux pensée pour une personne âgée : « Nouvelle partie »
+- Écran d'ouverture : « Mes parties » (premier onglet) ; seul qui a choisi de jouer sans compte arrive sur le menu Solo. Le bilan face à face est dans l'onglet Stats (par adversaire : résultats, 5 dernières parties, séries, scores moyens et records hors abandons, parties à analyser), puis « Les mots » (`MotsJoueurs.tsx`, calcul pur `statsMots.ts`) : classement de
+  moi et de chaque adversaire (sur nos parties à deux terminées, **sans** les parties contre l'ordinateur) trié en touchant une colonne, et le
+  détail du joueur choisi (records, scrabbles, mots fétiches, longueurs, lettres chères, jokers, cases jouées, coup du mois) ; coups lus une fois
+  par session (`lireCoupsTermines`, cache Firestore d'abord). Partie à deux pensée pour une personne âgée : « Nouvelle partie »
   d'un toucher, puis on touche le nom d'un joueur (tous ceux qui acceptent d'être trouvés, récents en tête) ou « Envoyer le lien » ;
   aucun code affiché ni à saisir (il reste dans le lien). Invité directement, si l'alternance désigne le créateur, le plateau s'ouvre
   aussitôt et il joue son premier coup sans attendre l'acceptation (`premierCoupAvantArrivee`) ; par le lien seul, on attend. L'onglet Dictionnaire ne fait que vérifier un mot (`VerifierMot`) ; en partie, on tape un mot directement
