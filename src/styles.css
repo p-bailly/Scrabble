@@ -1722,6 +1722,304 @@ details.options > :not(summary) {
   font-variant-numeric: tabular-nums;
 }
 
+/* Mots des parties à deux (Stats, MotsJoueurs) : classement trié par colonne, puis le détail du joueur choisi. */
+.mots-joueurs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.mj-classement {
+  padding: 6px;
+}
+.mj-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: calc(13px * var(--texte));
+}
+.mj-table thead th {
+  font-size: calc(11px * var(--texte));
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+.mj-table .mj-col-joueur {
+  width: 36%;
+  text-align: left;
+  padding-left: 4px;
+  vertical-align: bottom;
+}
+.mj-table thead button {
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mj-table th[aria-sort] button {
+  background: var(--surface-2);
+  color: var(--lien);
+}
+.mj-fleche {
+  display: block;
+  height: 12px;
+  font-size: 10px;
+}
+.mj-table tbody tr {
+  cursor: pointer;
+}
+.mj-table tbody th,
+.mj-table td {
+  border-top: 1px solid var(--surface-2);
+}
+.mj-table td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mj-table td.trie {
+  font-weight: 800;
+}
+.mj-table tr.choisi > * {
+  background: var(--chip);
+}
+.mj-joueur button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.mj-joueur .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+.mj-joueur .avatar.avatar-icone {
+  font-size: 17px;
+}
+.mj-rang {
+  width: 10px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mj-nom {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mj-chiffres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mj-chiffres .note {
+  font-size: calc(11px * var(--texte));
+}
+.ligne.mj-record {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.mj-record-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mj-etiquette {
+  font-size: calc(11px * var(--texte));
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.mj-valeur {
+  font-size: calc(17px * var(--texte));
+  font-weight: 800;
+  color: var(--lien);
+  font-variant-numeric: tabular-nums;
+}
+/* Petits jetons d'un mot (records, coup du mois, lettres chères). */
+.mj-mot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.mj-jeton {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: var(--tile);
+  border: 1px solid var(--tile-edge);
+  color: var(--tile-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+.mj-jeton.joker {
+  color: var(--joker);
+}
+.mj-jeton .points {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 8px;
+  font-weight: 700;
+}
+.mj-resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mj-gros {
+  font-size: calc(28px * var(--texte));
+  font-weight: 800;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+.mj-fetiches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mj-fetiche {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.mj-fois {
+  font-size: calc(12px * var(--texte));
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.mj-histo {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 110px;
+}
+.mj-barre {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.mj-barre > div {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+.mj-barre > div.longs {
+  background: var(--ok);
+}
+.mj-nb {
+  font-size: 9px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mj-histo-axe {
+  display: flex;
+  gap: 3px;
+  margin: 3px 0 6px;
+  padding-top: 3px;
+  border-top: 1px solid var(--line);
+}
+.mj-histo-axe span {
+  flex: 1;
+  text-align: center;
+  font-size: 10px;
+  color: var(--muted);
+}
+.mj-cheres {
+  padding: 4px 12px;
+}
+.mj-chere {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: calc(13px * var(--texte));
+}
+.mj-chere + .mj-chere {
+  border-top: 1px solid var(--surface-2);
+}
+.mj-chere .principal {
+  flex: 1;
+  min-width: 0;
+}
+.mj-chere .note,
+.mj-moyenne .note {
+  display: block;
+  font-size: calc(11px * var(--texte));
+}
+.mj-moyenne {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mj-plateau {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 1px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--cadre);
+}
+.mj-plateau > div {
+  aspect-ratio: 1;
+  border-radius: 2px;
+}
+.mj-legende {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.mj-degrade {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface-2), var(--accent));
+}
+.carte.mj-mois {
+  align-items: flex-start;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* Champ « Un mot à vérifier » (VerifierMot) : même allure que les autres champs, lettres en capitales. */
 .saisie-mot {
   flex: none;

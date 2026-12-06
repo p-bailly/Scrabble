@@ -23,6 +23,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromCache,
   limit,
   onSnapshot,
   orderBy,
@@ -575,6 +576,20 @@ export function ecouterCoups(code: string, rappel: (coups: CoupMulti[]) => void)
   return onSnapshot(query(collection(base(), 'parties', code, 'coups'), orderBy('n')), (s) =>
     rappel(s.docs.map((d) => d.data() as CoupMulti)),
   )
+}
+
+/**
+ * Coups d'une partie terminée, datés (ms), pour les statistiques des mots. L'historique ne change plus : le cache de
+ * Firestore suffit s'il a tous les coups (`nbCoups`), sinon on les lit sur le serveur.
+ */
+export async function lireCoupsTermines(p: Partie): Promise<(CoupMulti & { date?: number })[]> {
+  const q = query(collection(base(), 'parties', p.code, 'coups'), orderBy('n'))
+  let s = await getDocsFromCache(q).catch(() => null)
+  if (!s || s.size < p.nbCoups) s = await getDocs(q)
+  return s.docs.map((d) => {
+    const { le, ...coup } = d.data() as CoupMulti & { le?: Timestamp | null }
+    return { ...coup, date: le?.toMillis?.() }
+  })
 }
 
 /** L'historique d'une partie à deux, tel que l'analyse de fin de partie le lit (le joueur est son identifiant). */

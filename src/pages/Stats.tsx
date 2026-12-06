@@ -1,4 +1,4 @@
-// Historique des parties de duplicate et statistiques : face à face, contre l'ordinateur, duplicate.
+// Historique des parties de duplicate et statistiques : face à face, mots des parties à deux, contre l'ordinateur, duplicate.
 
 import { lazy, Suspense, useState } from 'react'
 import { Entete } from '../composants/Entete'
@@ -13,6 +13,7 @@ import { nomNiveau } from './ContreIA'
 
 // Les bilans des parties à deux viennent de Firestore : ce morceau (avec Firebase) n'est chargé que si l'appareil a un compte.
 const FaceAFace = lazy(() => import('../multi/FaceAFace'))
+const MotsJoueurs = lazy(() => import('../multi/MotsJoueurs'))
 
 export function Stats() {
   const [, rafraichir] = useState(0)
@@ -31,6 +32,14 @@ export function Stats() {
             <h2>Face à face</h2>
             <Suspense fallback={<div className="vide-etat">Chargement…</div>}>
               <FaceAFace />
+            </Suspense>
+          </section>
+        )}
+        {aUnCompte && (
+          <section className="bloc">
+            <h2>Les mots</h2>
+            <Suspense fallback={<div className="vide-etat">Chargement…</div>}>
+              <MotsJoueurs />
             </Suspense>
           </section>
         )}
